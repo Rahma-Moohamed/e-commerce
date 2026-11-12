@@ -113,6 +113,13 @@
           <p id="desc">{{product.description }}</p>
 
           <h3>${{product.price|floatformat:2}}</h3>
+          <p id="stockStatus">
+            {% if available_stock > 0 %}
+              Available: {{available_stock}}
+            {% else %}
+              Out of stock
+            {% endif %}
+          </p>
           <p style="text-decoration: line-through">
             ${{product.old_price|floatformat:2}}
           </p>
@@ -126,8 +133,8 @@
             </div>
             
           </button> {% endcomment %}
-          <button id="addToCart" data-id="{{product.id}}" data-action="add" class = 'btn btn-primary-lg'>
-            Add To Cart
+          <button id="addToCart" data-id="{{product.id}}" data-action="add" class="btn btn-primary-lg" {% if available_stock == 0 %}disabled{% endif %}>
+            {% if available_stock > 0 %}Add To Cart{% else %}Out of stock{% endif %}
             <div class="spinner-border seen" id = 'spinner' role="status">
               <span class="visually-hidden">Loading...</span>
             </div>
@@ -140,6 +147,7 @@
             <div id="quantity"></div>
             <div id="add"><i class="bi bi-plus-lg"></i></div>
           </div>
+          <p id="stockError" class="text-danger" role="alert"></p>
           <!-- {% endif %} -->
         </div>
       </div>

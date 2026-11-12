@@ -69,7 +69,7 @@
         <th scope="row"><div id = "cart_image"><img src = {{item.product.image.url}}></div></th>
         <td><h5>{{item.product.name}}</h5></td>
         <td><h5>${{item.product.price|floatformat:2}}</h5></td>
-        <td><input type = 'number' class = 'quantity' value = "{{item.quantity}}"  data-price = {{item.product.price}} data-p_id = {{item.product.id}} style = 'width: 50px; padding-left: 5px'></td>
+        <td><input type = 'number' min="1" max="{{item.product.inventory}}" class = 'quantity' value = "{{item.quantity}}"  data-price = {{item.product.price}} data-p_id = {{item.product.id}} style = 'width: 50px; padding-left: 5px'></td>
         
         <td><h5>${{item.subTotal | floatformat:2}}</h5></td>
         <td><h5><button class = 'btn btn-danger del'data-p_id = {{item.product.id}} >Remove</button></h5></td>
@@ -123,9 +123,16 @@
             },
             body: JSON.stringify(data),
           })
-          .then(response => response.json())
-          .then(data => {
-              console.log(data)
+          .then(async response => {
+              const data = await response.json()
+              if (!response.ok) {
+                e.target.value = data.qty || 1
+                throw new Error(data.error || 'Could not update quantity.')
+              }
+              return data
+            })
+            .then(data => {
+                console.log(data)
               qty.innerText = data.num
              
               document.getElementById('list_of_items').innerHTML = `<strong>Items: ${data.num}</strong>`
@@ -137,7 +144,8 @@
               
           })
           .catch((error) => {
-            console.error('Error:', error);
+            document.getElementById('spinner').style.display='none'
+            alert(error.message)
           });
           
     
