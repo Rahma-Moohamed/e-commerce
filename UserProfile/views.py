@@ -4,9 +4,9 @@ from django.shortcuts import render, redirect
 
 from UserProfile.models import Address
 from .forms import CreateUserForm
-from storeapp.models import Cart
 from django.contrib.auth import authenticate, login, logout
 from storeapp.forms import AddressForm
+from storeapp.services import get_or_create_cart
 # from .forms import AddressForm
 
 # Create your views here.
@@ -24,15 +24,15 @@ def signup(request):
     return render(request, 'UserProfile/signup.html', context)
 
 def signin(request):
-    cart = Cart.objects.get(session_id = request.session['nonuser'], completed=False)
+    cart = get_or_create_cart(request)
     if request.method == 'POST':
         email = request.POST['email']
         password = request.POST['password']
         user = authenticate(request, email=email, password=password)
         if user is not None:
             login(request, user)
-            cart.owner = request.user.customer
-            cart.save()
+            cart.owner = request.user
+            cart.save(update_fields=['owner'])
             return redirect('checkout')
            
         else:

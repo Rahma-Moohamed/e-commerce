@@ -33,43 +33,32 @@
     <div class="col-12 col-sm-12 col-lg-8 col-xl-8">
     <div class = 'row'> <h2><strong>Purchased Items</strong>  </h2> </div>
     {% for order in orders %}
-      {% if order.completed == True %}
-      <h4>Cart ID: {{order.cart_id}} </h4>
-        {% for order in order.cartitems_set.all %}
-        
+      <h4>Order ID: {{order.cart_id}}</h4>
+      {% for item in order.items.all %}
       <div class="minicontainer">
         <div class="row">
           <div class="col-3">
             <div class="imgcontainer">
-              <img src=" {{order.product.image.url}} " />
+              {% if item.product and item.product.image %}
+              <img src="{{item.product.image.url}}" alt="{{item.product.name}}" />
+              {% endif %}
             </div>
           </div>
           <div class="col-6">
             <div class="itemName">
-              <p>
-                {{order.product.name}} -- (This is a wider card with supporting
-                text)
-              </p>
-              <div style = 'display:flex; width: 200px; justify-content: space-between'> <h4>${{order.product.price|floatformat:2}}</h4>
-                <h5 style="text-decoration: line-through;">${{order.product.old_price|floatformat:2}}</h5></div>
-             
-            </div>
-          </div>
-          <div class="col-3">
-            <div class="action">
-              <!-- <button class="btn btn-primary">Buy Now</button>
-              <br /><br />
-              <button class="btn btn-danger">Remove</button> -->
+              {% if item.product %}
+              <p>{{item.product.name}}</p>
+              <p>Quantity: {{item.quantity}}</p>
+              <h4>${{item.product.price|floatformat:2}}</h4>
+              {% endif %}
             </div>
           </div>
         </div>
       </div>
       <br>
       {% endfor %}
-      
-      {% else %}
-      <h3> You don't have any order </h3>
-      {% endif %}
+    {% empty %}
+      <h3>You don't have any orders yet.</h3>
       {% endfor %}
     </div>
   </div>

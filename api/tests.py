@@ -13,7 +13,7 @@ class CreateOrderTests(APITestCase):
         )
         self.product = Product.objects.create(name='Test product', old_price=12.5)
         self.cart = Cart.objects.create(
-            owner=self.user.customer,
+            owner=self.user,
             session_id='test-session',
         )
         Cartitems.objects.create(cart=self.cart, product=self.product, quantity=2)
@@ -42,7 +42,7 @@ class CreateOrderTests(APITestCase):
             password='test-password',
         )
         other_cart = Cart.objects.create(
-            owner=other_user.customer,
+            owner=other_user,
             session_id='other-session',
         )
         Cartitems.objects.create(

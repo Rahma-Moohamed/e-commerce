@@ -9,20 +9,13 @@ from . forms import AddressForm
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 import json
-import uuid
 from UserProfile.models import Address
 from .forms import UpdateUserForm
 from django.db.models import Q
+from .services import get_or_create_cart
 # Create your views here.
 
-
 def index(request):
-    # try:
-    #     cart = Cart.objects.get(session_id = request.session['nonuser'], completed=False)
-    # except:
-    #     request.session['nonuser'] = str(uuid.uuid4())
-    #     cart = Cart.objects.create(session_id = request.session['nonuser'], completed=False)
-        
     top_deal = Product.objects.filter(discount=True)
     categories = Category.objects.all()
     products = Product.objects.all()
@@ -38,7 +31,7 @@ def category(request, slug):
     
 
 def detail(request, slug):
-    cart = Cart.objects.get(session_id = request.session['nonuser'], completed=False)
+    cart = get_or_create_cart(request)
     product = Product.objects.get(slug=slug)
     similar_products = Product.objects.filter(category= product.category).exclude(slug=product.slug)
     counter = 0
@@ -68,8 +61,8 @@ def detail(request, slug):
 
 
 def cart(request):
-    cart = Cart.objects.get(session_id = request.session['nonuser'], completed=False)
-    cartitems = cart.cartitems_set.all()
+    cart = get_or_create_cart(request)
+    cartitems = cart.items.all()
     context = {'cart':cart, 'cartitems': cartitems}
     return render(request, 'storeapp/cart.html', context)
 
@@ -79,14 +72,12 @@ def updateCart(request):
     pro_id = data['p_id']
     action = data['action']
     product = Product.objects.get(id=pro_id)
-    
-    cart = Cart.objects.get(session_id = request.session['nonuser'], completed=False)
+    cart = get_or_create_cart(request)
     cartitems, created = Cartitems.objects.get_or_create(product=product, cart=cart)
     
     if action == 'add':
         cartitems.quantity += 1
     cartitems.save()
-    
     
     msg = {
         'num_of_items': cart.num_of_items
@@ -99,8 +90,7 @@ def updateQuantity(request):
     quantity = data['qty']
     price = data['product_price']
     product = Product.objects.get(id=product_id)
-   
-    cart = Cart.objects.get(session_id = request.session['nonuser'], completed=False)
+    cart = get_or_create_cart(request)
     cartitems, created = Cartitems.objects.get_or_create(product=product, cart=cart)
     cartitems.quantity = quantity
     if int(cartitems.quantity) == 0:
@@ -117,27 +107,19 @@ def updateQuantity(request):
 
 def deleteCartitems(request):
     data = json.loads(request.body)
-    # customer = request.user.customer
     product_id = data['id']
     product = Product.objects.get(id=product_id)
-    # cart, created = Cart.objects.get_or_create(owner=customer, completed=False)
-    # cartitems, created = Cartitems.objects.get_or_create(product=product, cart=cart)
-    
-    cart = Cart.objects.get(session_id = request.session['nonuser'], completed=False)
+    cart = get_or_create_cart(request)
     cartitems = Cartitems.objects.filter(product=product, cart=cart)
     print(cartitems)
     cartitems.delete()
-    # cartitems.save()    # if cartitems:
-    #     print('mmmdkd')
-    #     cartitems.delete()
-    #     cartitems.save()
     return JsonResponse(str(cartitems), safe=False)
 
 @login_required(login_url='signin')
 def checkout(request):
     form = None
-    cart = Cart.objects.get(session_id = request.session['nonuser'], completed=False)
-    cartitems = cart.cartitems_set.all()
+    cart = get_or_create_cart(request)
+    cartitems = cart.items.all()
     customer = request.user.customer
     customer_address = Address.objects.filter(customer=customer)
     if customer_address:
@@ -166,15 +148,15 @@ def account(request):
 @login_required(login_url='signin')
 def confirmPayment(request):
     data = json.loads(request.body)
-    total = float(data['total'])
+    total = float(data.get('total', 0))
     print(total)
-    cart = Cart.objects.get(session_id = request.session['nonuser'], completed=False)
+    cart = get_or_create_cart(request)
     print(cart.cart_total)
-    if total == cart.cart_total:
+    if round(total, 2) == round(float(cart.cart_total), 2):
         cart.completed = True
+        cart.save(update_fields=['completed'])
     else:
         messages.info(request, 'There is an issue with your purchase')
-    cart.save()
     return JsonResponse('it is workking', safe=False)
 
 @login_required(login_url='signin')
@@ -187,8 +169,10 @@ def saveItems(request):
 
 @login_required(login_url='signin')
 def order(request):
-    customer = request.user.customer
-    orders = Cart.objects.filter(owner=customer)
+    orders = (
+        Cart.objects.filter(owner=request.user, completed=True)
+        .prefetch_related('items__product')
+    )
     context = {'orders':orders}
     return render(request, 'storeapp/order.html', context)
 
@@ -233,7 +217,12 @@ def update_user_info(request):
     
 
 def search(request):
-    search_query = request.GET.get('search_query')
-    products = Product.objects.filter(Q(name__icontains=search_query) | Q(category__title__icontains = search_query))
-    context = {'products': products, 'search_query':search_query}
+    search_query = request.GET.get('search_query') or ''
+    if search_query:
+        products = Product.objects.filter(
+            Q(name__icontains=search_query) | Q(category__title__icontains=search_query)
+        )
+    else:
+        products = Product.objects.none()
+    context = {'products': products, 'search_query': search_query}
     return render(request, 'storeapp/search.html', context)
