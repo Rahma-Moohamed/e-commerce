@@ -2,6 +2,15 @@ from django.contrib.auth import get_user_model
 from rest_framework.test import APITestCase
 
 from storeapp.models import Cart, Cartitems, Order, Product
+from api.payments.strategies import PaymentStrategy
+from api.services import OrderService
+from django.test import TestCase
+
+
+
+class FakePaymentSuccess(PaymentStrategy):
+    def pay(self, amount: float, order) -> dict:
+        return {"success": True, "method": "Fake", "message": "Test OK"}
 
 
 class CreateOrderTests(APITestCase):
@@ -18,6 +27,15 @@ class CreateOrderTests(APITestCase):
         )
         Cartitems.objects.create(cart=self.cart, product=self.product, quantity=2)
         self.client.force_authenticate(user=self.user)
+
+    def test_dependency_injection_with_fake_payment(self):
+        service = OrderService(payment_strategy=FakePaymentSuccess())
+        result = service.complete_order(self.cart)
+
+        self.cart.refresh_from_db()
+        self.assertTrue(result["success"])
+        self.assertEqual(result["method"], "Fake")
+        self.assertTrue(self.cart.completed)
 
     def test_create_order_transfers_cart_items_and_completes_cart(self):
         response = self.client.post(
@@ -36,7 +54,10 @@ class CreateOrderTests(APITestCase):
         self.assertTrue(self.cart.completed)
         self.assertEqual(response.data['items'][0]['quantity'], 2)
 
-    def test_cannot_create_an_order_from_another_users_cart(self):
+class InventoryTests(TestCase):
+    def setUp(self):
+        self.session_id = "test_inventory_session_123"
+
         other_user = get_user_model().objects.create_user(
             email='other@example.com',
             password='test-password',

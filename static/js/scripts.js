@@ -11,13 +11,13 @@ addBtn.addEventListener('click', addToCart, {capture:true})
 
 function addToCart(e){
   e.stopPropagation()
-  console.log(e.target)
 
     let product_id = addBtn.dataset.id
     let action = addBtn.dataset.action
     // addBtn.style.display='None'
     // updateBtn.style.display = 'flex'
    
+    addBtn.disabled = true
     document.getElementById('spinner').style.display = 'block'
     // console.log(action)
     // console.log(product_id)
@@ -59,18 +59,26 @@ function addUserItem(product_id, action){
     },
     body: JSON.stringify(data),
     })
-    .then(response => response.json())
+    .then(async response => {
+      const data = await response.json()
+      if (!response.ok) {
+        throw new Error(data.error || 'Could not add this product to your cart.')
+      }
+      return data
+    })
     .then(data => {
-    console.log(data)
-    // alertbox.style.cssText = 'display:flex !important'
-    // alertmsg.innerText = 'Item added to cart'
-    qty.innerText = data.num_of_items
-    document.getElementById('spinner').style.display = 'none'
-    
+      qty.innerText = data.num_of_items
+      document.getElementById('stockStatus').innerText = data.available > 0
+        ? `Available: ${data.available}`
+        : 'Out of stock'
+      addBtn.disabled = data.available <= 0
+      document.getElementById('spinner').style.display = 'none'
     })
 
     .catch((error) => {
-    console.error('Error:', error);
+      document.getElementById('stockError').innerText = error.message
+      document.getElementById('spinner').style.display = 'none'
+      addBtn.disabled = false
     });
 }
 

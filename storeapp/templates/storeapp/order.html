@@ -1,77 +1,140 @@
-{% extends 'storeapp/base.html' %} {% block content %}
+{% extends 'storeapp/base.html' %}
+{% block content %}
+
 <style>
+  .order-card {
+    border: 1px solid #dee2e6;
+    border-radius: 10px;
+    margin-bottom: 25px;
+    background-color: #fff;
+    box-shadow: 0 2px 6px rgba(0,0,0,0.04);
+    overflow: hidden;
+  }
+  .order-header {
+    background-color: #f8f9fa;
+    padding: 12px 20px;
+    border-bottom: 1px solid #dee2e6;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 10px;
+  }
   .minicontainer {
-    width: 100%;
-    height: auto;
-    border: 1px solid lightgray;
-    padding: 10px;
-    border-radius: 5px;
-    margin-bottom: 15px;
+    padding: 15px 20px;
+    border-bottom: 1px solid #f1f1f1;
+  }
+  .minicontainer:last-child {
+    border-bottom: none;
   }
   .imgcontainer {
-    width: 100px;
-    height: 100px;
-    border: 1px solid lightgray;
-    border-radius: 10px;
+    width: 85px;
+    height: 85px;
+    border: 1px solid #e9ecef;
+    border-radius: 8px;
+    overflow: hidden;
   }
   .imgcontainer img {
     width: 100%;
     height: 100%;
+    object-fit: cover;
   }
 </style>
-<div class="container">
-  <div class="row">
-    <div class="col-12 col-sm-12 col-lg-3 col-xl-3">
-      <ul class="list-group" style = "  list-style-type: none" >
-        <li><a class="dropdown-item" href="{% url 'account' %}"><span><i class="bi bi-person-check"></i></span> My Account</a></li>
-        <li><a class="dropdown-item" href="{% url 'order' %} "><span><i class="bi bi-cart"></i></span> Orders</a></li>
-        <li><a class="dropdown-item" href="{% url 'saveitems' %}"><span><i class="bi bi-heart"> </i>Saved Items</a></li>
-      </ul>
+
+<div class="container my-5">
+
+  <!-- 🔹 صندوق رسائل التأكيد (نتيجة الدفع والخصم) 🔹 -->
+  {% if messages %}
+    <div class="row mb-4">
+      <div class="col-12">
+        {% for message in messages %}
+          <div class="alert alert-success alert-dismissible fade show shadow-sm border-0" role="alert">
+            <i class="bi bi-check-circle-fill me-2"></i>
+            <strong>Order Confirmed!</strong> {{ message }}
+            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+          </div>
+        {% endfor %}
+      </div>
+    </div>
+  {% endif %}
+
+  <div class="row g-4">
+    <!-- القائمة الجانبية -->
+    <div class="col-12 col-lg-3">
+      <div class="list-group shadow-sm">
+        <a class="list-group-item list-group-item-action" href="{% url 'account' %}">
+          <i class="bi bi-person-check me-2"></i> My Account
+        </a>
+        <a class="list-group-item list-group-item-action active" href="{% url 'order' %}">
+          <i class="bi bi-cart me-2"></i> Orders
+        </a>
+        <a class="list-group-item list-group-item-action" href="{% url 'saveitems' %}">
+          <i class="bi bi-heart me-2"></i> Saved Items
+        </a>
+      </div>
     </div>
 
-    <br><br>
-    <div class="col-12 col-sm-12 col-lg-8 col-xl-8">
-    <div class = 'row'> <h2><strong>Purchased Items</strong>  </h2> </div>
-    {% for order in orders %}
-      {% if order.completed == True %}
-      <h4>Cart ID: {{order.cart_id}} </h4>
-        {% for order in order.cartitems_set.all %}
-        
-      <div class="minicontainer">
-        <div class="row">
-          <div class="col-3">
-            <div class="imgcontainer">
-              <img src=" {{order.product.image.url}} " />
+    <!-- قسم الطلبات المشتراة -->
+    <div class="col-12 col-lg-9">
+      <h3 class="mb-4 fw-bold">Purchased Items & Order History</h3>
+
+      {% for order in orders %}
+        {% if order.completed %}
+          <div class="order-card">
+            <!-- رأس البطاقة: رقم الطلب والحالة -->
+            <div class="order-header">
+              <div>
+                <span class="text-muted small d-block">Order / Cart ID</span>
+                <strong class="text-dark">#{{ order.cart_id }}</strong>
+              </div>
+              <div>
+                <span class="text-muted small d-block">Order Total</span>
+                <strong class="text-primary">${{ order.cart_total|floatformat:2 }}</strong>
+              </div>
+              <div>
+                <span class="badge bg-success px-3 py-2">Completed</span>
+              </div>
             </div>
+
+            <!-- تفاصيل المنتجات داخل هذا الطلب -->
+            {% for item in order.items.all %}
+              <div class="minicontainer">
+                <div class="row align-items-center">
+                  <div class="col-auto">
+                    <div class="imgcontainer">
+                      {% if item.product.image %}
+                        <img src="{{ item.product.image.url }}" alt="{{ item.product.name }}" />
+                      {% endif %}
+                    </div>
+                  </div>
+                  <div class="col">
+                    <h5 class="mb-1 fw-bold">{{ item.product.name }}</h5>
+                    <p class="text-muted small mb-2">Quantity: <strong>x{{ item.quantity }}</strong></p>
+                    <div class="d-flex align-items-center gap-3">
+                      <span class="fs-5 fw-bold text-dark">${{ item.product.price|floatformat:2 }}</span>
+                      {% if item.product.discount %}
+                        <span class="text-muted text-decoration-line-through small">${{ item.product.old_price|floatformat:2 }}</span>
+                      {% endif %}
+                    </div>
+                  </div>
+                  <div class="col-auto text-end">
+                    <span class="text-muted small d-block">Subtotal</span>
+                    <strong class="fs-5">${{ item.subTotal|floatformat:2 }}</strong>
+                  </div>
+                </div>
+              </div>
+            {% endfor %}
           </div>
-          <div class="col-6">
-            <div class="itemName">
-              <p>
-                {{order.product.name}} -- (This is a wider card with supporting
-                text)
-              </p>
-              <div style = 'display:flex; width: 200px; justify-content: space-between'> <h4>${{order.product.price|floatformat:2}}</h4>
-                <h5 style="text-decoration: line-through;">${{order.product.old_price|floatformat:2}}</h5></div>
-             
-            </div>
-          </div>
-          <div class="col-3">
-            <div class="action">
-              <!-- <button class="btn btn-primary">Buy Now</button>
-              <br /><br />
-              <button class="btn btn-danger">Remove</button> -->
-            </div>
-          </div>
+        {% endif %}
+      {% empty %}
+        <div class="alert alert-light border text-center py-5">
+          <h5 class="text-muted mb-3">You don't have any completed orders yet.</h5>
+          <a href="{% url 'index' %}" class="btn btn-primary">Start Shopping</a>
         </div>
-      </div>
-      <br>
       {% endfor %}
-      
-      {% else %}
-      <h3> You don't have any order </h3>
-      {% endif %}
-      {% endfor %}
+
     </div>
   </div>
 </div>
+
 {% endblock %}

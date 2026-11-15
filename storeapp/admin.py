@@ -4,6 +4,8 @@ from .models import *
 
 class ProductAdmin(admin.ModelAdmin):
     prepopulated_fields = {'slug': ('name',)}
+    list_display = ('name', 'inventory', 'old_price')
+    list_editable = ('inventory',)
 
 class CategoryAdmin(admin.ModelAdmin):
     prepopulated_fields = {'slug': ('title',)}
@@ -14,4 +16,3 @@ admin.site.register(Cart)
 admin.site.register(Cartitems)
 admin.site.register(Customer)
 admin.site.register(SavedItem)
-
