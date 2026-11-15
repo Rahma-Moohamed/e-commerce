@@ -155,7 +155,7 @@ class CreateOrderSerializer(serializers.Serializer):
         user = self.context['request'].user
         cart = Cart.objects.filter(
             cart_id=value,
-            owner__user=user,
+            owner=user,
             completed=False,
         ).first()
         if cart is None or not cart.items.exists():
@@ -174,7 +174,7 @@ class CreateOrderSerializer(serializers.Serializer):
             try:
                 cart = Cart.objects.select_for_update().get(
                     cart_id=validated_data['cart_id'],
-                    owner__user=user,
+                    owner=user,
                     completed=False,
                 )
             except Cart.DoesNotExist:

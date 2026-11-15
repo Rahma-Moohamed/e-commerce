@@ -1,8 +1,7 @@
 from email.policy import default
 from django.db import models
 import uuid
-from django.contrib.auth.models import User
-from  django.conf import settings
+from django.conf import settings
 from UserProfile.models import Customer
 
 # Create your models here.
@@ -73,7 +72,13 @@ class ProductImage(models.Model):
 
 
 class Cart(models.Model):
-    owner = models.ForeignKey(Customer, on_delete=models.CASCADE, null = True, blank=True)
+    owner = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.CASCADE,
+        null=True,
+        blank=True,
+        related_name='carts',
+    )
     cart_id = models.UUIDField(default=uuid.uuid4, editable=False, primary_key=True)
     created = models.DateTimeField(auto_now_add=True)
     completed = models.BooleanField(default=False)
