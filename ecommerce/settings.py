@@ -45,6 +45,8 @@ INSTALLED_APPS = [
     'api',
     'UserProfile',
     'rest_framework',
+    'drf_spectacular',
+
 
     'djoser'
 ]
@@ -161,11 +163,19 @@ AUTH_USER_MODEL = 'core.User'
 REST_FRAMEWORK = {
     'DEFAULT_PAGINATION_CLASS': 'rest_framework.pagination.PageNumberPagination',
     'PAGE_SIZE': 3,
-    'DEFAULT_AUTHENTICATION_CLASSE': 
-            'rest_framework_simplejwt.authentication.JWTAuthentication'
-    
-
+    'DEFAULT_AUTHENTICATION_CLASSE': 'rest_framework_simplejwt.authentication.JWTAuthentication',
+    'DEFAULT_SCHEMA_CLASS': 'drf_spectacular.openapi.AutoSchema',
 }
+
+
+SPECTACULAR_SETTINGS = {
+    'TITLE': 'E-Commerce API',
+    'DESCRIPTION': 'RESTful API documentation for the E-commerce project (Cart, Orders, Payments & Discounts)',
+    'VERSION': '1.0.0',
+    'SERVE_INCLUDE_SCHEMA': False,
+}
+
+
 SIMPLE_JWT = {
     'AUTH_HEADER_TYPES': ('JWT',),
     'ACCESS_TOKEN_LIFETIME':timedelta(days=1),
