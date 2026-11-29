@@ -1,16 +1,15 @@
 import json
-from api.services import OrderService
 from django.contrib.auth import get_user_model
 from django.test import TestCase
 
+from api.services import OrderService
+from api.payments.factory import PaymentFactory
+from api.discounts.factory import DiscountFactory
 from .models import Cart, Cartitems, Product
 
 
 class InventoryTests(TestCase):
     def setUp(self):
-        
-        self.session_id = "test_inventory_session_123"
-
         self.product = Product.objects.create(
             name='Inventory test product',
             slug='inventory-test-product',
@@ -119,30 +118,34 @@ class InventoryTests(TestCase):
         self.assertFalse(cart.completed)
 
 
+class DiscountTests(TestCase):
     def setUp(self):
-
         self.product = Product.objects.create(name="Test Headphones", old_price=200.0, inventory=10)
         self.cart = Cart.objects.create(session_id="discount_test_session", completed=False)
         Cartitems.objects.create(cart=self.cart, product=self.product, quantity=1)
 
-    def test_percentage_discount_coupon(self):
+    def _run_checkout(self, payment_method: str, promo_code: str):
+        payment_strategy = PaymentFactory.get_strategy(payment_method)
+        discount_strategy = DiscountFactory.get_discount_strategy(promo_code)
+        service = OrderService(
+            payment_strategy=payment_strategy,
+            discount_strategy=discount_strategy,
+        )
+        return service.complete_order(self.cart)
 
-        result = OrderService.complete_order(self.cart, "cod", promo_code="SAVE10")
+    def test_percentage_discount_coupon(self):
+        result = self._run_checkout("cod", "SAVE10")
         self.assertEqual(result["original_total"], 200.0)
         self.assertEqual(result["final_total"], 180.0)
 
     def test_fixed_amount_discount_coupon(self):
-
-        result = OrderService.complete_order(self.cart, "card", promo_code="WELCOME50")
+        result = self._run_checkout("card", "WELCOME50")
         self.assertEqual(result["final_total"], 150.0)
 
     def test_no_promo_code_keeps_original_price(self):
-
-        result = OrderService.complete_order(self.cart, "wallet", promo_code="")
+        result = self._run_checkout("wallet", "")
         self.assertEqual(result["final_total"], 200.0)
 
     def test_invalid_promo_code_raises_error(self):
-
         with self.assertRaises(ValueError):
-            OrderService.complete_order(self.cart, "cod", promo_code="INVALID99")
-
+            self._run_checkout("cod", "INVALID99")

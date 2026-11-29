@@ -23,6 +23,8 @@ from .models import Cart
 from api.services import OrderService
 from api.payments.factory import PaymentFactory
 from api.discounts.factory import DiscountFactory
+from api.repositories import OrderRepository
+
 
 def order_page(request):
     orders = Cart.objects.filter(user=request.user, completed=True)
@@ -39,10 +41,12 @@ def checkout_view(request, cart_id):
         try:
             payment_strategy = PaymentFactory.get_strategy(payment_method)
             discount_strategy = DiscountFactory.get_discount_strategy(promo_code)
+            order_repository = OrderRepository()
 
             order_service = OrderService(
                 payment_strategy=payment_strategy,
-                discount_strategy=discount_strategy
+                discount_strategy=discount_strategy,
+                order_repository=order_repository
             )
 
             result = order_service.complete_order(cart)
@@ -55,7 +59,10 @@ def checkout_view(request, cart_id):
 
         except ValueError as e:
             messages.error(request, str(e))
-            return redirect('checkout')
+            return redirect('checkout', cart_id=cart.cart_id)
+
+    return render(request, 'storeapp/checkout.html', {'cart': cart})
+
 
 
 def index(request):
